@@ -75,12 +75,14 @@ func ghidraUnavailable(err error) (actool.Result, error) {
 
 // clipToolJSON keeps a large result inside a useful prompt budget without
 // hiding that it was cut: the model is told how to narrow the query instead of
-// silently reading a truncated document as complete.
+// silently reading a truncated document as complete. The head stops on a rune
+// boundary, so a decompiled non-ASCII string on the cut is not split into
+// invalid UTF-8 that the model request would receive as U+FFFD.
 func clipToolJSON(raw json.RawMessage) string {
 	if len(raw) <= ghidraMaxToolBytes {
 		return string(raw)
 	}
-	return string(raw[:ghidraMaxToolBytes]) + "\n... result truncated at " + strconv.Itoa(ghidraMaxToolBytes) + " bytes; narrow the query with offset/limit or a search term"
+	return string(cutRunesBytes(raw, ghidraMaxToolBytes)) + "\n... result truncated at " + strconv.Itoa(ghidraMaxToolBytes) + " bytes; narrow the query with offset/limit or a search term"
 }
 
 func (t *ToolSet) ghidraStatus() actool.CoreTool {

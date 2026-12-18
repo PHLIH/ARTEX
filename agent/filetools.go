@@ -308,7 +308,7 @@ func runConfinedRead(w *workRoot, input json.RawMessage, tc *actool.ToolContext)
 	for i := start; i < end; i++ {
 		line := lines[i]
 		if len(line) > confinedMaxLineLen {
-			line = line[:confinedMaxLineLen] + "… [line truncated]"
+			line = cutRunes(line, confinedMaxLineLen) + "… [line truncated]"
 		}
 		fmt.Fprintf(&b, "%6d\t%s\n", i+1, line)
 	}
@@ -328,7 +328,9 @@ func confinedReadCapture(tc *actool.ToolContext, s string, start int) string {
 	if len(s) <= limit {
 		return s
 	}
-	head := s[:limit]
+	// A single line can have no newline in the first limit bytes: cut that head
+	// on a rune boundary as well, so the model never receives a split character.
+	head := cutRunes(s, limit)
 	if cut := strings.LastIndexByte(head, '\n'); cut >= 0 {
 		head = s[:cut+1]
 	}

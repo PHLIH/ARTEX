@@ -783,7 +783,9 @@ func clipBody(s string) string {
 	}
 	const max = 4096
 	if len(s) > max {
-		return s[:max] + fmt.Sprintf("…(truncated, %d bytes total)", len(s))
+		// A body can be a localized JSON error: cut on a rune boundary so the
+		// log line does not end in half a character.
+		return cutRunes(s, max) + fmt.Sprintf("…(truncated, %d bytes total)", len(s))
 	}
 	return s
 }

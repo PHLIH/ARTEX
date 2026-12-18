@@ -15,7 +15,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
-	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/db"
 )
@@ -281,30 +280,16 @@ func capText(s string, n int) string {
 	return s
 }
 
-// cutRunes truncates s to at most n BYTES without splitting a multi-byte rune.
-// The caps above are byte budgets (they bound a request), but a byte-index cut
-// through a CJK or Cyrillic summary leaves a broken rune — the JSON encoder then
-// sends U+FFFD and the question loses the tail of the evidence.
-func cutRunes(s string, n int) string {
-	if n <= 0 || len(s) <= n {
-		return s
-	}
-	cut := n
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
-		cut--
-	}
-	return s[:cut]
-}
-
+// triageFirstLine returns the first line of an error body for the log, under a
+// 200-byte budget. The cut follows a rune boundary: a localized error page ends
+// its line in a replacement character if the budget lands inside a multi-byte
+// rune.
 func triageFirstLine(b []byte) string {
 	s := strings.TrimSpace(string(b))
 	if i := strings.IndexByte(s, '\n'); i >= 0 {
 		s = s[:i]
 	}
-	if len(s) > 200 {
-		s = s[:200]
-	}
-	return s
+	return cutRunes(s, 200)
 }
 
 // --- wiring into report_finding ---

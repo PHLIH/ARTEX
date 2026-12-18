@@ -336,7 +336,7 @@ func captureSandboxTmuxPane(ctx context.Context, sock, sid string, tc *actool.To
 	}
 	out := capResp.Stdout
 	if len(out) > maxBytes {
-		out = out[len(out)-maxBytes:]
+		out = cutRunesTail(out, maxBytes)
 		truncated = true
 	}
 	return out, running, exitCode, truncated, nil
